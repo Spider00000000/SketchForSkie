@@ -490,12 +490,12 @@
           setScratchVar("Prediction", "None");
         }
       }
-      setTimeout(() => requestAnimationFrame(predictLoop), 100/3);
+      setTimeout(() => requestAnimationFrame(predictLoop), 1000);
     }
 
     // Wait until TurboWarp's VM and canvas are ready
     window.addEventListener("load", () => {
-      setTimeout(initTeachableMachine, 0);
+      setTimeout(initTeachableMachine, 1000);
     });
   </script>
 </body>
