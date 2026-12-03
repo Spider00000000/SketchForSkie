@@ -224,7 +224,7 @@
       scaffolding.setAccentColor("#ff4c4c");
 
       try {
-        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie.sb3"));
+        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie (1).sb3"));
       } catch (error) {
         console.error(error);
       }
@@ -428,30 +428,61 @@
     run().catch(handleError);
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <!-- TensorFlow.js and Teachable Machine Image libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tfjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 
   <script>
-    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/J1yNgWgedT/";
+    // Replace with your Teachable Machine model URL (keep the trailing slash)
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/YOUR_MODEL_ID/";
 
     let tmModel = null;
+    let isPredicting = false;
 
-    // Helper to find a global ("For all sprites") Scratch variable by name
-    function setScratchVar(varName, value) {
-      if (typeof vm === "undefined" || !vm.runtime) return;
-      const stage = vm.runtime.getTargetForStage();
-      if (!stage) return;
-      for (const id in stage.variables) {
-        if (stage.variables[id].name === varName) {
-          stage.variables[id].value = value;
-          return;
+    function getTargetWithVar(varName) {
+      if (typeof vm === "undefined" || !vm.runtime) return null;
+      const targets = vm.runtime.targets || [];
+      for (const target of targets) {
+        for (const id in target.variables) {
+          if (target.variables[id].name === varName) {
+            return { target, id };
+          }
         }
       }
+      return null;
+    }
+
+    function setScratchVar(varName, value) {
+      const found = getTargetWithVar(varName);
+      if (found) {
+        found.target.variables[found.id].value = value;
+      }
+    }
+
+    function ScratchVar(varName) {
+      const found = getTargetWithVar(varName);
+      return found ? found.target.variables[found.id].value : undefined;
+    }
+
+    function getStageCanvas() {
+      const canvases = Array.from(document.querySelectorAll("canvas"));
+      let best = null;
+      let bestArea = 0;
+      for (const c of canvases) {
+        const rect = c.getBoundingClientRect();
+        const area = rect.width * rect.height;
+        if (c.width > 0 && c.height > 0 && area > bestArea) {
+          best = c;
+          bestArea = area;
+        }
+      }
+      return best;
     }
 
     async function initTeachableMachine() {
       try {
-        tmModel = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+        const baseUrl = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
+        tmModel = await tmImage.load(baseUrl + "model.json", baseUrl + "metadata.json");
         console.log("Teachable Machine loaded:", tmModel.getClassLabels());
         requestAnimationFrame(predictLoop);
       } catch (err) {
@@ -460,31 +491,50 @@
     }
 
     async function predictLoop() {
-      // TurboWarp renders the stage onto a <canvas> element
-      const stageCanvas = document.querySelector("canvas");
-      if (tmModel && stageCanvas) {
-        const predictions = await tmModel.predict(stageCanvas);
-        let top = predictions[0];
-        for (let i = 1; i < predictions.length; i++) {
-          if (predictions[i].probability > top.probability) {
-            top = predictions[i];
+      const triggerVal = ScratchVar("Predict Trigger");
+
+      if (tmModel && !isPredicting && (triggerVal === 1 || triggerVal === "1")) {
+        // Immediately reset Trigger to 0 so it only runs once per trigger
+        setScratchVar("Predict Trigger", 0);
+        isPredicting = true;
+
+        try {
+          const stageCanvas = getStageCanvas();
+          if (!stageCanvas) {
+            console.warn("No active stage canvas found.");
+            setScratchVar("Prediction", "None");
+          } else {
+            const predictions = await tmModel.predict(stageCanvas);
+            let top = predictions[0];
+            for (let i = 1; i < predictions.length; i++) {
+              if (predictions[i].probability > top.probability) {
+                top = predictions[i];
+              }
+            }
+
+            const confidencePct = Math.round(top.probability * 100);
+            setScratchVar("Prediction", confidencePct >= 75 ? top.className : "None");
           }
-        }
-        if (Math.round(top.probability * 100) >= 75){
-          setScratchVar("Prediction", top.className);
-        }
-        else{
-          setScratchVar("Prediction", 'None');
+        } catch (err) {
+          console.error("Prediction error:", err);
+        } finally {
+          isPredicting = false;
         }
       }
-      setTimeout(() => requestAnimationFrame(predictLoop), 150);
+
+      requestAnimationFrame(predictLoop);
     }
 
-    // Wait until TurboWarp's VM and canvas are ready
-    window.addEventListener("load", () => {
-      setTimeout(initTeachableMachine, 1000);
-    });
-  </script>
+    // Wait until TurboWarp's VM runtime is available before loading the model
+    function waitForVMAndInit() {
+      if (typeof vm !== "undefined" && vm.runtime) {
+        initTeachableMachine();
+      } else {
+        setTimeout(waitForVMAndInit, 200);
+      }
+    }
 
+    window.addEventListener("load", waitForVMAndInit);
+  </script>
 </body>
 </html>
