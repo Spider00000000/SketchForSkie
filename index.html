@@ -333,7 +333,6 @@
     const MODEL_URL = "https://teachablemachine.withgoogle.com/models/J1yNgWgedT/";
 
     let tmModel = null;
-    let isPredicting = false;
 
     function getTargetWithVar(varName) {
       if (typeof vm === "undefined" || !vm.runtime) return null;
@@ -389,10 +388,9 @@
     async function predictLoop() {
       const Timer = ScratchVar("Timer");
 
-      if (tmModel && !isPredicting && (Timer > 0)) {
+      if (tmModel && (Timer > 0)) {
         // Immediately reset Trigger to 0 so it only runs once per trigger
         setScratchVar("Predict Trigger", 0);
-        isPredicting = true;
 
         try {
           const stageCanvas = getStageCanvas();
@@ -413,8 +411,6 @@
           }
         } catch (err) {
           console.error("Prediction error:", err);
-        } finally {
-          isPredicting = false;
         }
       }
 
