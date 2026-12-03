@@ -7,6 +7,25 @@
   <!-- We only include this to explicitly loosen the CSP of various packager environments. It does not provide any security. -->
   <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:">
   <title>Sketch For Skie (4)</title>
+
+  <script>
+    (function () {
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (contextType, contextAttributes) {
+        if (
+          contextType === "webgl" ||
+          contextType === "webgl2" ||
+          contextType === "experimental-webgl"
+        ) {
+          contextAttributes = Object.assign({}, contextAttributes, {
+            preserveDrawingBuffer: true
+          });
+        }
+        return origGetContext.call(this, contextType, contextAttributes);
+      };
+    })();
+  </script>
+
   <style>
     body {
       color: #ffffff;
