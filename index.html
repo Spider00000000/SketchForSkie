@@ -474,7 +474,7 @@
       // TurboWarp renders the stage onto a <canvas> element
       const Timer = getScratchVar("Timer")
       const stageCanvas = document.querySelector("canvas");
-      if (tmModel && stageCanvas && Timer > 0) {
+      if (tmModel && stageCanvas && Timer > 1) {
         const predictions = await tmModel.predict(stageCanvas);
         let top = predictions[0];
         for (let i = 1; i < predictions.length; i++) {
@@ -490,7 +490,7 @@
           setScratchVar("Prediction", "None");
         }
       }
-      setTimeout(() => requestAnimationFrame(predictLoop), 500);
+      setTimeout(() => requestAnimationFrame(predictLoop), 100/3);
     }
 
     // Wait until TurboWarp's VM and canvas are ready
