@@ -490,6 +490,7 @@
           setScratchVar("Prediction", "None");
         }
       }
+      setTimeout(() => requestAnimationFrame(predictLoop), 500);
     }
 
     // Wait until TurboWarp's VM and canvas are ready
