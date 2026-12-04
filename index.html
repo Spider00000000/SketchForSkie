@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <!-- We only include this to explicitly loosen the CSP of various packager environments. It does not provide any security. -->
   <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:">
-  <title>Sketch For Skie (8)</title>
+  <title>Sketch For Skie (9)</title>
   <style>
     body {
       color: #ffffff;
@@ -224,7 +224,7 @@
       scaffolding.setAccentColor("#ff4c4c");
 
       try {
-        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie (8).sb3"));
+        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie (9).sb3"));
       } catch (error) {
         console.error(error);
       }
@@ -457,8 +457,6 @@
     }
 
     // Skips empty or cleared snapshots before calling tmModel.predict().
-    // If your normal stage background is solid white, change (r > 10 || g > 10 || b > 10)
-    // to (r < 245 || g < 245 || b < 245).
     function isCanvasMostlyEmpty(ctx, width, height) {
       if (!width || !height) return true;
 
@@ -516,7 +514,7 @@
         );
 
         const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
-        console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
+        //console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
 
         if (nextPrediction === candidateLabel) {
           candidateStreak += 1;
