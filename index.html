@@ -500,7 +500,7 @@
         snapshotCanvas.width = stageCanvas.width;
         snapshotCanvas.height = stageCanvas.height;
         snapshotCtx.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
-        snapshotCtx.drawImage(stageCanvas, 0, 0, 224, 224);
+        snapshotCtx.drawImage(stageCanvas, 0, 0);
 
         if (isCanvasMostlyEmpty(snapshotCtx, snapshotCanvas.width, snapshotCanvas.height)) {
           return;
