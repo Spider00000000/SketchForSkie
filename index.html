@@ -469,7 +469,7 @@
       for (let y = 0; y < height; y += stepY) {
         for (let x = 0; x < width; x += stepX) {
           const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
-          if (a > 15 && (r > 10 || g > 10 || b > 10)) {
+          if (a > 15 && (r < 245 || g < 245 || b < 245)) {
             litPixels += 1;
             if (litPixels >= 30) return false;
           }
