@@ -545,7 +545,9 @@
         MODEL_URL + "model.json",
         MODEL_URL + "metadata.json"
       );
-      requestAnimationFrame(predictionLoop);
+      setTimeout(() => {
+        requestAnimationFrame(predictionLoop);
+      }, 200);
     }
 
     window.addEventListener("load", () => {
