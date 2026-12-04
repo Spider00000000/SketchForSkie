@@ -404,7 +404,16 @@
   <script>
     const MODEL_URL = "https://teachablemachine.withgoogle.com/models/J1yNgWgedT/";
     const CONFIDENCE_THRESHOLD = 0.75; // 75%
+    const PREDICT_INTERVAL_MS = 600;
+    const REQUIRED_STREAK = 2;
+
     let tmModel = null;
+    let isPredicting = false;
+    let candidateLabel = null;
+    let candidateStreak = 0;
+
+    const snapshotCanvas = document.createElement("canvas");
+    const snapshotCtx = snapshotCanvas.getContext("2d", { willReadFrequently: true });
 
     function getStageCanvas() {
       return document.querySelector("canvas");
@@ -443,24 +452,52 @@
     }
 
     async function runStageCheck() {
+      if (isPredicting) return;
+
       const timerValue = getScratchVariable("Timer");
 
       // Only read the canvas when Timer is greater than 0
       if (typeof timerValue !== "number" || Number.isNaN(timerValue) || timerValue <= 0) {
+        candidateLabel = null;
+        candidateStreak = 0;
         return;
       }
 
       const stageCanvas = getStageCanvas();
-      if (!tmModel || !stageCanvas) return;
+      if (!tmModel || !stageCanvas || stageCanvas.width === 0 || stageCanvas.height === 0) {
+        return;
+      }
 
-      const predictions = await tmModel.predict(stageCanvas, false);
-      const top = predictions.reduce((best, item) =>
-        item.probability > best.probability ? item : best
-      );
+      isPredicting = true;
+      try {
+        snapshotCanvas.width = stageCanvas.width;
+        snapshotCanvas.height = stageCanvas.height;
+        snapshotCtx.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
+        snapshotCtx.drawImage(stageCanvas, 0, 0);
 
-      const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
-      console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
-      setScratchVariable("Prediction", nextPrediction);
+        const predictions = await tmModel.predict(snapshotCanvas, false);
+        if (!predictions || predictions.length === 0) return;
+
+        const top = predictions.reduce((best, item) =>
+          item.probability > best.probability ? item : best
+        );
+
+        const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
+        console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
+
+        if (nextPrediction === candidateLabel) {
+          candidateStreak += 1;
+        } else {
+          candidateLabel = nextPrediction;
+          candidateStreak = 1;
+        }
+
+        if (candidateStreak >= REQUIRED_STREAK) {
+          setScratchVariable("Prediction", nextPrediction);
+        }
+      } finally {
+        isPredicting = false;
+      }
     }
 
     async function initStageClassifier() {
@@ -473,7 +510,7 @@
         runStageCheck().catch((err) => {
           console.error("Stage prediction error:", err);
         });
-      }, 200);
+      }, PREDICT_INTERVAL_MS);
     }
 
     window.addEventListener("load", () => {
