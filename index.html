@@ -224,7 +224,7 @@
       scaffolding.setAccentColor("#ff4c4c");
 
       try {
-        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie.sb3"));
+        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@Sketch For Skie (1).sb3"));
       } catch (error) {
         console.error(error);
       }
@@ -514,7 +514,7 @@
         );
 
         const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
-        console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
+        //console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
 
         if (nextPrediction === candidateLabel) {
           candidateStreak += 1;
