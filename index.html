@@ -514,7 +514,7 @@
         );
 
         const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
-        //console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
+        console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
 
         if (nextPrediction === candidateLabel) {
           candidateStreak += 1;
