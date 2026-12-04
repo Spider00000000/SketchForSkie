@@ -409,6 +409,7 @@
 
     let tmModel = null;
     let isPredicting = false;
+    let lastPredictTime = 0;
     let candidateLabel = null;
     let candidateStreak = 0;
 
@@ -416,7 +417,11 @@
     const snapshotCtx = snapshotCanvas.getContext("2d", { willReadFrequently: true });
 
     function getStageCanvas() {
-      return document.querySelector("canvas");
+      const canvases = Array.from(document.querySelectorAll("canvas"));
+      if (!canvases.length) return null;
+      return canvases.reduce((best, c) =>
+        (c.width * c.height) > (best.width * best.height) ? c : best
+      );
     }
 
     // Adapt this helper to match how your HTML build exposes the Scratch VM or variables
@@ -451,8 +456,30 @@
       }
     }
 
-    async function runStageCheck() {
-      if (isPredicting) return;
+    // Skips empty or cleared snapshots before calling tmModel.predict().
+    // If your normal stage background is solid white, change (r > 10 || g > 10 || b > 10)
+    // to (r < 245 || g < 245 || b < 245).
+    function isCanvasMostlyEmpty(ctx, width, height) {
+      if (!width || !height) return true;
+
+      const stepX = Math.max(1, Math.floor(width / 12));
+      const stepY = Math.max(1, Math.floor(height / 12));
+      let litPixels = 0;
+
+      for (let y = 0; y < height; y += stepY) {
+        for (let x = 0; x < width; x += stepX) {
+          const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+          if (a > 15 && (r > 10 || g > 10 || b > 10)) {
+            litPixels += 1;
+            if (litPixels >= 30) return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    async function runStageCheck(now) {
+      if (isPredicting || now - lastPredictTime < PREDICT_INTERVAL_MS) return;
 
       const timerValue = getScratchVariable("Timer");
 
@@ -469,11 +496,17 @@
       }
 
       isPredicting = true;
+      lastPredictTime = now;
+
       try {
         snapshotCanvas.width = stageCanvas.width;
         snapshotCanvas.height = stageCanvas.height;
         snapshotCtx.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
         snapshotCtx.drawImage(stageCanvas, 0, 0);
+
+        if (isCanvasMostlyEmpty(snapshotCtx, snapshotCanvas.width, snapshotCanvas.height)) {
+          return;
+        }
 
         const predictions = await tmModel.predict(snapshotCanvas, false);
         if (!predictions || predictions.length === 0) return;
@@ -500,17 +533,19 @@
       }
     }
 
+    function predictionLoop(now) {
+      runStageCheck(now).catch((err) => {
+        console.error("Stage prediction error:", err);
+      });
+      requestAnimationFrame(predictionLoop);
+    }
+
     async function initStageClassifier() {
       tmModel = await tmImage.load(
         MODEL_URL + "model.json",
         MODEL_URL + "metadata.json"
       );
-
-      setInterval(() => {
-        runStageCheck().catch((err) => {
-          console.error("Stage prediction error:", err);
-        });
-      }, PREDICT_INTERVAL_MS);
+      requestAnimationFrame(predictionLoop);
     }
 
     window.addEventListener("load", () => {
