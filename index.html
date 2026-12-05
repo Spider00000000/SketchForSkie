@@ -400,33 +400,42 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
-
+  
   <script>
     const MODEL_URL = "https://teachablemachine.withgoogle.com/models/J1yNgWgedT/";
     const CONFIDENCE_THRESHOLD = 0.75; // 75%
-    const PREDICT_INTERVAL_MS = 200;
-
+    const PREDICT_INTERVAL_MS = 500;
+    const IDLE_POLL_MS = 300;
+    const MODEL_INPUT_SIZE = 224;
+  
     let tmModel = null;
     let isPredicting = false;
     let lastPredictTime = 0;
     let candidateLabel = null;
-
+    let cachedStageCanvas = null;
+  
     const snapshotCanvas = document.createElement("canvas");
+    snapshotCanvas.width = MODEL_INPUT_SIZE;
+    snapshotCanvas.height = MODEL_INPUT_SIZE;
     const snapshotCtx = snapshotCanvas.getContext("2d", { willReadFrequently: true });
-
+  
     function getStageCanvas() {
+      if (cachedStageCanvas && cachedStageCanvas.isConnected && cachedStageCanvas.width > 0) {
+        return cachedStageCanvas;
+      }
       const canvases = Array.from(document.querySelectorAll("canvas"));
       if (!canvases.length) return null;
-      return canvases.reduce((best, c) =>
+      cachedStageCanvas = canvases.reduce((best, c) =>
         (c.width * c.height) > (best.width * best.height) ? c : best
       );
+      return cachedStageCanvas;
     }
-
+  
     // Adapt this helper to match how your HTML build exposes the Scratch VM or variables
     function getScratchVariable(varName) {
       const vm = window.vm || window.scratchVm || null;
       if (!vm || !vm.runtime || !vm.runtime.targets) return undefined;
-
+  
       for (const target of vm.runtime.targets) {
         if (!target.variables) continue;
         for (const variable of Object.values(target.variables)) {
@@ -437,12 +446,12 @@
       }
       return undefined;
     }
-
+  
     // Adapt this helper to update the "Prediction" variable in your Scratch runtime
     function setScratchVariable(varName, newValue) {
       const vm = window.vm || window.scratchVm || null;
       if (!vm || !vm.runtime || !vm.runtime.targets) return;
-
+  
       for (const target of vm.runtime.targets) {
         if (!target.variables) continue;
         for (const variable of Object.values(target.variables)) {
@@ -453,95 +462,105 @@
         }
       }
     }
-
-    // Skips empty or cleared snapshots before calling tmModel.predict().
-    function isCanvasMostlyEmpty(ctx, width, height) {
+  
+    function isTimerInPredictionWindow() {
+      const timerValue = getScratchVariable("Timer");
+      return (
+        typeof timerValue === "number" &&
+        !Number.isNaN(timerValue) &&
+        timerValue > 0 &&
+        timerValue <= 1
+      );
+    }
+  
+    // Reads the scaled buffer once and steps every 4th pixel (16 bytes per RGBA pixel)
+    function isScaledCanvasMostlyEmpty(ctx, width, height) {
       if (!width || !height) return true;
-
-      const stepX = Math.max(1, Math.floor(width / 12));
-      const stepY = Math.max(1, Math.floor(height / 12));
+  
+      const { data } = ctx.getImageData(0, 0, width, height);
       let litPixels = 0;
-
-      for (let y = 0; y < height; y += stepY) {
-        for (let x = 0; x < width; x += stepX) {
-          const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
-          if (a > 15 && (r < 245 || g < 245 || b < 245)) {
-            litPixels += 1;
-            if (litPixels >= 4) return false;
-          }
+  
+      for (let i = 0; i < data.length; i += 16) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const a = data[i + 3];
+  
+        if (a > 15 && (r < 245 || g < 245 || b < 245)) {
+          litPixels += 1;
+          if (litPixels >= 4) return false;
         }
       }
       return true;
     }
-
+  
     async function runStageCheck(now) {
       if (isPredicting || now - lastPredictTime < PREDICT_INTERVAL_MS) return;
-
-      const timerValue = getScratchVariable("Timer");
-
-      // Only read the canvas when Timer is greater than 0
-      if (typeof timerValue !== "number" || Number.isNaN(timerValue) || timerValue <= 0 || timerValue > 1) {
+  
+      if (!isTimerInPredictionWindow()) {
         candidateLabel = null;
         return;
       }
-
+  
       const stageCanvas = getStageCanvas();
       if (!tmModel || !stageCanvas || stageCanvas.width === 0 || stageCanvas.height === 0) {
         return;
       }
-
+  
       isPredicting = true;
       lastPredictTime = now;
-
+  
       try {
-        snapshotCanvas.width = stageCanvas.width;
-        snapshotCanvas.height = stageCanvas.height;
-        snapshotCtx.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
-        snapshotCtx.drawImage(stageCanvas, 0, 0);
-
-        if (isCanvasMostlyEmpty(snapshotCtx, snapshotCanvas.width, snapshotCanvas.height)) {
+        snapshotCanvas.width = MODEL_INPUT_SIZE;
+        snapshotCanvas.height = MODEL_INPUT_SIZE;
+        snapshotCtx.clearRect(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+        snapshotCtx.drawImage(stageCanvas, 0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+  
+        if (isScaledCanvasMostlyEmpty(snapshotCtx, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE)) {
           return;
         }
-
+  
         const predictions = await tmModel.predict(snapshotCanvas, false);
         if (!predictions || predictions.length === 0) return;
-
+  
         const top = predictions.reduce((best, item) =>
           item.probability > best.probability ? item : best
         );
-
+  
         const nextPrediction = top.probability > CONFIDENCE_THRESHOLD ? top.className : "None";
-        //console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
-
-        if (nextPrediction === candidateLabel) {
-        } else {
-          candidateLabel = nextPrediction;
-        }
-
+        candidateLabel = nextPrediction;
         setScratchVariable("Prediction", nextPrediction);
-        
       } finally {
         isPredicting = false;
       }
     }
-
-    function predictionLoop(now) {
-      /*runStageCheck(now).catch((err) => {
-        console.error("Stage prediction error:", err);
-      }); */
-      setTimeout(() => {
-        requestAnimationFrame(predictionLoop);
-      }, 200);
+  
+    function scheduleNextTick() {
+      if (!isTimerInPredictionWindow()) {
+        candidateLabel = null;
+        setTimeout(scheduleNextTick, IDLE_POLL_MS);
+        return;
+      }
+  
+      requestAnimationFrame((now) => {
+        runStageCheck(now)
+          .catch((err) => {
+            console.error("Stage prediction error:", err);
+          })
+          .finally(() => {
+            setTimeout(scheduleNextTick, PREDICT_INTERVAL_MS);
+          });
+      });
     }
-
+  
     async function initStageClassifier() {
       tmModel = await tmImage.load(
         MODEL_URL + "model.json",
         MODEL_URL + "metadata.json"
       );
-      setTimeout(() => {requestAnimationFrame(predictionLoop);}, 200);
+      setTimeout(scheduleNextTick, IDLE_POLL_MS);
     }
-
+  
     window.addEventListener("load", () => {
       initStageClassifier().catch((err) => {
         console.error("Failed to load Teachable Machine model:", err);
