@@ -526,9 +526,9 @@
     }
 
     function predictionLoop(now) {
-      runStageCheck(now).catch((err) => {
+      /*runStageCheck(now).catch((err) => {
         console.error("Stage prediction error:", err);
-      });
+      }); */
       setTimeout(() => {
         requestAnimationFrame(predictionLoop);
       }, 200);
@@ -539,7 +539,7 @@
         MODEL_URL + "model.json",
         MODEL_URL + "metadata.json"
       );
-      //setTimeout(() => {requestAnimationFrame(predictionLoop);}, 200);
+      setTimeout(() => {requestAnimationFrame(predictionLoop);}, 200);
     }
 
     window.addEventListener("load", () => {
