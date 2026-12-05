@@ -405,13 +405,11 @@
     const MODEL_URL = "https://teachablemachine.withgoogle.com/models/J1yNgWgedT/";
     const CONFIDENCE_THRESHOLD = 0.75; // 75%
     const PREDICT_INTERVAL_MS = 200;
-    const REQUIRED_STREAK = 0;
 
     let tmModel = null;
     let isPredicting = false;
     let lastPredictTime = 0;
     let candidateLabel = null;
-    let candidateStreak = 0;
 
     const snapshotCanvas = document.createElement("canvas");
     const snapshotCtx = snapshotCanvas.getContext("2d", { willReadFrequently: true });
@@ -484,7 +482,6 @@
       // Only read the canvas when Timer is greater than 0
       if (typeof timerValue !== "number" || Number.isNaN(timerValue) || timerValue <= 0 || timerValue > 1) {
         candidateLabel = null;
-        candidateStreak = 0;
         return;
       }
 
@@ -517,15 +514,12 @@
         //console.log(`${top.className} (${(top.probability * 100).toFixed(1)}%)`);
 
         if (nextPrediction === candidateLabel) {
-          candidateStreak += 1;
         } else {
           candidateLabel = nextPrediction;
-          candidateStreak = 1;
         }
 
-        if (candidateStreak >= REQUIRED_STREAK) {
-          setScratchVariable("Prediction", nextPrediction);
-        }
+        setScratchVariable("Prediction", nextPrediction);
+        
       } finally {
         isPredicting = false;
       }
