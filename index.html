@@ -467,7 +467,7 @@
           const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
           if (a > 15 && (r < 245 || g < 245 || b < 245)) {
             litPixels += 1;
-            if (litPixels >= 30) return false;
+            if (litPixels >= 4) return false;
           }
         }
       }
@@ -539,9 +539,7 @@
         MODEL_URL + "model.json",
         MODEL_URL + "metadata.json"
       );
-      setTimeout(() => {
-        requestAnimationFrame(predictionLoop);
-      }, 200);
+      //setTimeout(() => {requestAnimationFrame(predictionLoop);}, 200);
     }
 
     window.addEventListener("load", () => {
