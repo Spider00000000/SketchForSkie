@@ -514,7 +514,7 @@
         snapshotCanvas.width = MODEL_INPUT_SIZE;
         snapshotCanvas.height = MODEL_INPUT_SIZE;
         snapshotCtx.clearRect(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
-        snapshotCtx.drawImage(stageCanvas, 0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+        snapshotCtx.drawImage(stageCanvas, 0, 0);
   
         if (isScaledCanvasMostlyEmpty(snapshotCtx, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE)) {
           return;
