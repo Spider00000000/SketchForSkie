@@ -482,7 +482,7 @@
       const timerValue = getScratchVariable("Timer");
 
       // Only read the canvas when Timer is greater than 0
-      if (typeof timerValue !== "number" || Number.isNaN(timerValue) || timerValue <= 0) {
+      if (typeof timerValue !== "number" || Number.isNaN(timerValue) || timerValue <= 0 || timerValue > 1) {
         candidateLabel = null;
         candidateStreak = 0;
         return;
@@ -537,7 +537,7 @@
       });
       setTimeout(() => {
         requestAnimationFrame(predictionLoop);
-      }, 1000);
+      }, 200);
     }
 
     async function initStageClassifier() {
@@ -547,7 +547,7 @@
       );
       setTimeout(() => {
         requestAnimationFrame(predictionLoop);
-      }, 1000);
+      }, 200);
     }
 
     window.addEventListener("load", () => {
