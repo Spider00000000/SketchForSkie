@@ -511,8 +511,8 @@
       lastPredictTime = now;
   
       try {
-        snapshotCanvas.width = MODEL_INPUT_SIZE;
-        snapshotCanvas.height = MODEL_INPUT_SIZE;
+        snapshotCanvas.width = stageCanvas.width;
+        snapshotCanvas.height = stageCanvas.height;
         snapshotCtx.clearRect(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
         snapshotCtx.drawImage(stageCanvas, 0, 0);
   
